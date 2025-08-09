@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>文件共享 - 管理面板</title>
+    <link rel="shortcut icon" href="/icon.png" type="image/x-icon">
+    <style>
+      :root {
+        --bg: #f6f7f8;
+        --card: #ffffff;
+        --muted: #6b7280;
+        --accent: #1f7aea;
+        --border: #e6e9ec;
+        --radius: 10px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        font-family: Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+          sans-serif;
+        background: var(--bg);
+        color: #111827;
+        padding: 18px;
+      }
+      .panel {
+        max-width: 600px;
+        margin: 0 auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        box-shadow: 0 6px 20px rgba(16, 24, 40, 0.06);
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0 0 10px 0;
+      }
+      input[type="text"] {
+        flex: 1;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      button.primary {
+        background: var(--accent);
+        color: #fff;
+        border: 0;
+        padding: 8px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .log {
+        border-top: 1px dashed var(--border);
+        padding-top: 10px;
+      }
+      .log .entry {
+        background: #0b1220;
+        color: #fff;
+        padding: 8px;
+        border-radius: 6px;
+        font-family: monospace;
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="panel">
+      <h1>管理面板</h1>
+
+      <!-- 添加路由 -->
+      <form
+        id="add-form"
+        style="display: flex; gap: 8px; flex-direction: column"
+      >
+        <input
+          id="add-key"
+          type="text"
+          placeholder="路由 Key (如: mydocs)"
+          required
+        />
+        <input
+          id="add-path"
+          type="text"
+          placeholder="文件夹路径 (如: C:\\Downloads)"
+          required
+        />
+        <button class="primary" type="submit">添加</button>
+      </form>
+
+      <!-- 日志 -->
+      <div class="log" aria-live="polite">
+        <strong style="font-size: 13px; color: #111827">日志</strong>
+        <div id="logs"></div>
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = "/api";
+      const logsEl = document.getElementById("logs");
+
+      function log(msg) {
+        const t = new Date().toLocaleTimeString();
+        const d = document.createElement("div");
+        d.className = "entry";
+        d.textContent = `[${t}] ${String(msg)}`;
+        logsEl.prepend(d);
+      }
+
+      async function fetchJson(url, opts) {
+        const res = await fetch(url, opts);
+        const txt = await res.text();
+        try {
+          return JSON.parse(txt);
+        } catch (e) {
+          return txt;
+        }
+      }
+
+      // 添加路由表单
+      document
+        .getElementById("add-form")
+        .addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const key = document.getElementById("add-key").value.trim();
+          const path = document.getElementById("add-path").value.trim();
+          if (!key || !path) {
+            log("Key 或 Path 不能为空");
+            return;
+          }
+          try {
+            const res = await fetchJson(`${API_BASE}/add_dir`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ key, path }),
+            });
+            if (res && res.kind === "Ok") {
+              log("添加路由成功");
+              document.getElementById("add-key").value = "";
+              document.getElementById("add-path").value = "";
+            } else {
+              log("添加路由失败: " + JSON.stringify(res));
+            }
+          } catch (e) {
+            log("添加路由出错: " + e);
+          }
+        });
+    </script>
+  </body>
+</html>

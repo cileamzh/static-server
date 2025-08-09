@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>文件共享（电视端版）</title>
+    <style>
+      :root {
+        --bg: #f6f7f8;
+        --card: #ffffff;
+        --muted: #6b7280;
+        --accent: #1f7aea;
+        --border: #e6e9ec;
+        --radius: 10px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+          sans-serif;
+        background: var(--bg);
+        color: #111827;
+        padding: 18px;
+        font-size: 18px;
+        user-select: none;
+      }
+
+      .app {
+        max-width: 1400px;
+        margin: 0 auto;
+        height: calc(100vh - 36px);
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.7),
+          rgba(255, 255, 255, 0.9)
+        );
+        border-radius: 14px;
+        box-shadow: 0 10px 30px rgba(16, 24, 40, 0.06);
+        display: grid;
+        grid-template-columns: 260px 1fr 360px;
+        gap: 18px;
+        padding: 18px;
+        overflow: hidden;
+      }
+
+      /* 左侧 */
+      .sidebar {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        overflow: auto;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .brand h1 {
+        font-size: 20px;
+        margin: 0;
+      }
+
+      .dirs {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 6px;
+      }
+
+      .dir-card {
+        border: 1px solid var(--border);
+        padding: 14px 12px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: #fbfdff;
+        cursor: pointer;
+        user-select: none;
+        outline-offset: 4px;
+      }
+
+      .dir-card:focus {
+        outline: 3px solid var(--accent);
+        box-shadow: 0 0 12px var(--accent);
+      }
+
+      .dir-info {
+        overflow: hidden;
+      }
+
+      .dir-key {
+        font-weight: 700;
+        color: #0f172a;
+        font-size: 18px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .dir-path {
+        font-size: 14px;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* 中间 */
+      .files-panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        overflow: hidden;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .breadcrumb {
+        font-size: 16px;
+        color: var(--muted);
+        user-select: none;
+      }
+
+      .file-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 16px;
+        overflow: auto;
+        padding: 8px;
+      }
+
+      .file-card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: center;
+        justify-content: flex-start;
+        min-height: 160px;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        outline-offset: 4px;
+      }
+
+      .file-card:focus {
+        outline: 3px solid var(--accent);
+        box-shadow: 0 0 16px var(--accent);
+        transform: translateY(-6px);
+      }
+
+      .file-card:hover {
+        /* 电视端禁用悬停效果 */
+        transform: none;
+        box-shadow: none;
+      }
+
+      .thumb {
+        width: 100%;
+        height: 110px;
+        border-radius: 8px;
+        object-fit: cover;
+        background: #f3f4f6;
+        user-select: none;
+      }
+
+      .file-name {
+        font-size: 16px;
+        color: #111827;
+        text-align: center;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        width: 100%;
+        user-select: none;
+      }
+
+      .file-type {
+        font-size: 14px;
+        color: var(--muted);
+        user-select: none;
+      }
+
+      /* 右侧 */
+      .preview {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        overflow: auto;
+        user-select: none;
+      }
+
+      .preview .hint {
+        color: var(--muted);
+        font-size: 16px;
+      }
+
+      .preview .big {
+        display: block;
+        width: 100%;
+        max-height: 400px;
+        border-radius: 8px;
+        object-fit: contain;
+        background: #000;
+        user-select: none;
+        cursor: pointer;
+      }
+
+      .meta {
+        font-size: 16px;
+        color: #111827;
+        user-select: none;
+      }
+
+      .actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 8px;
+      }
+
+      .actions button {
+        user-select: none;
+        border-radius: 8px;
+        font-size: 16px;
+        padding: 12px 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+        outline-offset: 4px;
+      }
+
+      .actions button.primary {
+        background: var(--accent);
+        color: #fff;
+        border: 0;
+      }
+
+      .actions button.primary:focus,
+      .actions button.primary:hover {
+        background: #155bb5;
+        outline: none;
+      }
+
+      .actions button.ghost {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: #111827;
+      }
+
+      .actions button.ghost:focus,
+      .actions button.ghost:hover {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+        outline: none;
+      }
+
+      /* 模态 */
+      .modal {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(2, 6, 23, 0.75);
+        z-index: 999;
+        user-select: none;
+      }
+
+      .modal.show {
+        display: flex;
+      }
+
+      .modal-inner {
+        width: 90%;
+        height: 90%;
+        background: #000;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        user-select: none;
+      }
+
+      .modal-inner img,
+      .modal-inner video {
+        max-width: 100%;
+        max-height: 100%;
+        user-select: none;
+      }
+
+      /* 电视端聚焦样式辅助 */
+      :focus {
+        outline: 3px solid var(--accent);
+        outline-offset: 4px;
+        box-shadow: 0 0 12px var(--accent);
+      }
+
+      /* 响应式 */
+      @media (max-width: 1100px) {
+        .app {
+          grid-template-columns: 220px 1fr;
+        }
+        .preview {
+          display: none;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .app {
+          grid-template-columns: 1fr;
+          height: auto;
+          padding: 12px;
+        }
+        .preview {
+          display: block;
+          order: 3;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" role="application">
+      <!-- 左侧: 路由列表 -->
+      <aside class="sidebar" aria-label="侧边栏">
+        <div class="brand">
+          <h1>文件共享服务</h1>
+        </div>
+
+        <div>
+          <strong style="font-size: 16px; color: #111827">已添加的路由</strong>
+          <div id="dirs" class="dirs" aria-live="polite" tabindex="0"></div>
+        </div>
+      </aside>
+
+      <!-- 中间: 文件网格 -->
+      <main class="files-panel" role="main">
+        <div class="toolbar">
+          <div>
+            <div class="breadcrumb" id="breadcrumb">当前路径：/</div>
+          </div>
+          <div>
+            <button class="ghost" id="refresh-btn" tabindex="0">刷新</button>
+          </div>
+        </div>
+
+        <div
+          id="file-grid"
+          class="file-grid"
+          aria-live="polite"
+          aria-label="文件列表"
+          tabindex="0"
+        >
+          <!-- 文件卡片会动态插入 -->
+        </div>
+      </main>
+
+      <!-- 右侧: 预览 -->
+      <aside class="preview" id="preview" aria-label="预览面板">
+        <div class="hint" id="preview-hint">
+          请选择文件预览（支持图片与视频）
+        </div>
+        <div id="preview-area"></div>
+        <div class="meta" id="preview-meta"></div>
+        <div class="actions" id="preview-actions"></div>
+      </aside>
+    </div>
+
+    <!-- 模态大图/视频 -->
+    <div id="modal" class="modal" tabindex="-1" role="dialog" aria-modal="true">
+      <div class="modal-inner" id="modal-inner"></div>
+    </div>
+
+    <script>
+      const API_BASE = "/api";
+      const dirsEl = document.getElementById("dirs");
+      const fileGrid = document.getElementById("file-grid");
+      const breadcrumb = document.getElementById("breadcrumb");
+      const previewArea = document.getElementById("preview-area");
+      const previewMeta = document.getElementById("preview-meta");
+      const previewActions = document.getElementById("preview-actions");
+      const previewHint = document.getElementById("preview-hint");
+      const modal = document.getElementById("modal");
+      const modalInner = document.getElementById("modal-inner");
+      const refreshBtn = document.getElementById("refresh-btn");
+
+      let dirMap = {};
+      let currentKey = null;
+      let currentPath = "";
+
+      function safeText(s) {
+        return String(s || "");
+      }
+
+      async function fetchJson(url, opts) {
+        const res = await fetch(url, opts);
+        const txt = await res.text();
+        try {
+          return JSON.parse(txt);
+        } catch (e) {
+          return txt;
+        }
+      }
+
+      // 载入路由映射
+      async function loadDirs() {
+        try {
+          const r = await fetchJson(`${API_BASE}/dir_map`);
+          const data = r && r.kind === "Ok" ? r.data : r;
+          const entries = data && data.entries ? data.entries : [];
+          dirMap = {};
+          entries.forEach((e) => {
+            dirMap[e.name] = e.path;
+          });
+          renderDirs(entries);
+        } catch (e) {
+          dirsEl.innerHTML =
+            '<div style="color:var(--muted);font-size:16px">加载路由失败</div>';
+        }
+      }
+
+      function renderDirs(entries) {
+        dirsEl.innerHTML = "";
+        if (!entries || entries.length === 0) {
+          dirsEl.innerHTML =
+            '<div style="color:var(--muted);font-size:16px">暂无路由</div>';
+          return;
+        }
+        entries.forEach((entry, idx) => {
+          const div = document.createElement("div");
+          div.className = "dir-card";
+          div.tabIndex = 0;
+          div.dataset.key = entry.name;
+          div.setAttribute("role", "button");
+          div.setAttribute(
+            "aria-label",
+            `路由 ${entry.name}，路径 ${entry.path}`
+          );
+
+          div.innerHTML = `
+          <div class="dir-info">
+            <div class="dir-key">${safeText(entry.name)}</div>
+            <div class="dir-path">${safeText(entry.path)}</div>
+          </div>
+        `;
+
+          div.addEventListener("click", () => {
+            selectDir(entry.name);
+          });
+          div.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              selectDir(entry.name);
+            }
+          });
+
+          dirsEl.appendChild(div);
+        });
+      }
+
+      // 选择目录，加载文件
+      async function selectDir(key) {
+        if (!key || !(key in dirMap)) return;
+        currentKey = key;
+        currentPath = dirMap[key];
+        breadcrumb.textContent = `当前路径：${currentPath}`;
+        previewArea.innerHTML = "";
+        previewMeta.textContent = "";
+        previewActions.innerHTML = "";
+        previewHint.style.display = "block";
+        await loadFiles(currentPath);
+      }
+
+      // 载入文件列表
+      async function loadFiles(path) {
+        try {
+          const r = await fetchJson(
+            `${API_BASE}/files?path=${encodeURIComponent(path)}`
+          );
+          const files = r && r.kind === "Ok" ? r.data : r;
+          renderFiles(files);
+        } catch (e) {
+          fileGrid.innerHTML =
+            '<div style="color:var(--muted);font-size:16px">加载文件失败</div>';
+        }
+      }
+
+      // 渲染文件卡片
+      function renderFiles(files) {
+        fileGrid.innerHTML = "";
+        if (!files || files.length === 0) {
+          fileGrid.innerHTML =
+            '<div style="color:var(--muted);font-size:16px">无文件</div>';
+          return;
+        }
+        files.forEach((file, idx) => {
+          const card = document.createElement("div");
+          card.className = "file-card";
+          card.tabIndex = 0;
+          card.dataset.path = file.path || "";
+          card.dataset.name = file.name || "";
+          card.dataset.type = file.type || "";
+
+          card.setAttribute("role", "button");
+          card.setAttribute(
+            "aria-label",
+            `文件 ${file.name}，类型 ${file.type}`
+          );
+
+          // 缩略图处理
+          let thumbHtml = "";
+          if (file.type === "image") {
+            thumbHtml = `<img class="thumb" src="${file.url}" alt="${file.name}"/>`;
+          } else if (file.type === "video") {
+            // 视频用静态封面，后续播放功能用JS控制
+            thumbHtml = `<video class="thumb" src="${file.url}" muted preload="metadata"></video>`;
+          } else {
+            thumbHtml = `<div class="thumb" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:48px;">📄</div>`;
+          }
+
+          card.innerHTML = `
+          ${thumbHtml}
+          <div class="file-name">${safeText(file.name)}</div>
+          <div class="file-type">${safeText(file.type)}</div>
+        `;
+
+          card.addEventListener("click", () => {
+            previewFile(file);
+          });
+          card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              previewFile(file);
+            }
+          });
+
+          // 电视端聚焦时视频自动播放，失焦暂停
+          card.addEventListener("focus", () => {
+            if (file.type === "video") {
+              const video = card.querySelector("video");
+              if (video) {
+                video.play().catch(() => {});
+              }
+            }
+          });
+          card.addEventListener("blur", () => {
+            if (file.type === "video") {
+              const video = card.querySelector("video");
+              if (video) {
+                video.pause();
+                video.currentTime = 0;
+              }
+            }
+          });
+
+          fileGrid.appendChild(card);
+        });
+      }
+
+      // 预览文件内容
+      function previewFile(file) {
+        previewHint.style.display = "none";
+        previewArea.innerHTML = "";
+        previewMeta.textContent = "";
+        previewActions.innerHTML = "";
+
+        if (!file || !file.type || !file.url) {
+          previewHint.textContent = "无法预览该文件";
+          previewHint.style.display = "block";
+          return;
+        }
+
+        if (file.type === "image") {
+          const img = document.createElement("img");
+          img.className = "big";
+          img.src = file.url;
+          img.alt = file.name || "图片预览";
+          previewArea.appendChild(img);
+          previewMeta.textContent = `文件名：${file.name}`;
+          // 点击大图显示模态
+          img.style.cursor = "pointer";
+          img.onclick = () => {
+            openModal(`<img src="${file.url}" alt="${file.name}"/>`);
+          };
+        } else if (file.type === "video") {
+          const video = document.createElement("video");
+          video.className = "big";
+          video.src = file.url;
+          video.controls = true;
+          video.autoplay = true;
+          video.muted = false;
+          previewArea.appendChild(video);
+          previewMeta.textContent = `文件名：${file.name}`;
+          video.style.cursor = "pointer";
+          video.onclick = () => {
+            openModal(`<video src="${file.url}" controls autoplay></video>`);
+          };
+        } else {
+          previewHint.textContent = "该文件类型暂不支持预览";
+          previewHint.style.display = "block";
+        }
+      }
+
+      // 打开模态
+      function openModal(html) {
+        modalInner.innerHTML = html;
+        modal.classList.add("show");
+        modal.focus();
+      }
+
+      // 关闭模态
+      function closeModal() {
+        modal.classList.remove("show");
+        modalInner.innerHTML = "";
+      }
+
+      // 监听模态点击和键盘关闭
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) {
+          closeModal();
+        }
+      });
+      modal.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" || e.key === "Enter") {
+          closeModal();
+        }
+      });
+
+      // 刷新按钮事件
+      refreshBtn.addEventListener("click", () => {
+        if (currentPath) {
+          loadFiles(currentPath);
+        }
+      });
+      refreshBtn.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          if (currentPath) {
+            loadFiles(currentPath);
+          }
+        }
+      });
+
+      // 方向键焦点控制 - 简易TV遥控支持
+      // 支持上下左右切换，回车触发点击
+      document.addEventListener("keydown", (e) => {
+        const focusableSelectors = 'button, [tabindex="0"], [role="button"]';
+        const focusables = Array.from(
+          document.querySelectorAll(focusableSelectors)
+        ).filter((el) => !el.disabled && el.offsetParent !== null);
+
+        if (focusables.length === 0) return;
+
+        const current = document.activeElement;
+        let idx = focusables.indexOf(current);
+
+        function focusAt(i) {
+          if (focusables[i]) {
+            focusables[i].focus();
+          }
+        }
+
+        switch (e.key) {
+          case "ArrowDown":
+            e.preventDefault();
+            if (idx === -1 || idx === focusables.length - 1) {
+              focusAt(0);
+            } else {
+              focusAt(idx + 1);
+            }
+            break;
+          case "ArrowUp":
+            e.preventDefault();
+            if (idx <= 0) {
+              focusAt(focusables.length - 1);
+            } else {
+              focusAt(idx - 1);
+            }
+            break;
+          case "Enter":
+            e.preventDefault();
+            if (current) {
+              current.click();
+            }
+            break;
+          case "Escape":
+            // 关闭模态
+            if (modal.classList.contains("show")) {
+              closeModal();
+            }
+            break;
+        }
+      });
+
+      // 页面首次加载
+      (async () => {
+        await loadDirs();
+        // 自动聚焦第一个路由
+        const firstDir = dirsEl.querySelector(".dir-card");
+        if (firstDir) {
+          firstDir.focus();
+        }
+      })();
+    </script>
+  </body>
+</html>

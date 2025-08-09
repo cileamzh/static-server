@@ -1,0 +1,25 @@
+[package]
+name = "static-server"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+axum = "0.8.4"
+chrono = "0.4.41"
+mime_guess = "2.0.5"
+once_cell = "1.21.3"
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.142"
+tokio = { version = "1.47.1", features = ["full"] }
+tokio-util = "0.7.16"
+tower-http = { version = "0.6.6", features = ["fs"] }
+tray-icon = "0.21.1"
+tray-item = "0.10.0"
+
+[build-dependencies]
+embed-resource = "3.0.5"
+
+[target.windows]
+# 设置为 "windows" 子系统，而不是默认的 "console"
+# 这会告诉链接器生成一个不带命令行窗口的程序
+rustflags = ["-C", "link-args=/SUBSYSTEM:WINDOWS"]
